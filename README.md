@@ -1,103 +1,155 @@
 # Lexi4
 
-Self-hosted daily learning newsletters. Claude Code writes a syllabus for a skill and one blog-style lesson per day;
-Lexi4 emails a lesson every day through your Gmail account.
+**Learn any skill, one email a day.**
 
-**Full documentation:** https://prajwalhaniya.github.io/lexi4/ (source in [`docs/`](docs/)). It covers
-installation, using a Claude subscription or an Anthropic API key, scheduling, self-hosting, and the API reference.
+Lexi4 is a self-hosted platform that turns any skill into a personalized daily email course. A learner picks a
+topic, a duration and how many hours a day they can study. Claude generates a structured month → week → day
+curriculum, then writes one in-depth lesson per day, and Lexi4 emails a lesson every morning.
 
-## Setup
+It has run 30 courses totalling about 1,800 lesson days.
 
-Requirements: Python 3.11+, and [Claude Code](https://claude.com/claude-code) installed and logged in (`claude` on your PATH).
+📖 **Documentation:** [prajwalhaniya.github.io/lexi4](https://prajwalhaniya.github.io/lexi4/)
+
+## Highlights
+
+- **LLM orchestration with structured output.** Syllabi are generated against a JSON Schema derived from
+  Pydantic models, so Claude's output is validated before it reaches the database. Lessons are written in batches
+  ahead of time; any that are missing are written just before sending.
+- **Consolidated architecture.** I rewrote a three-service Go + Node.js + Python system as one cohesive Python
+  package with a CLI and a FastAPI HTTP API, and migrated the existing data with no schema changes.
+- **Human-in-the-loop workflow.** A custom Claude Code skill lets you draft, review and edit a syllabus
+  interactively before the first lesson goes out.
+- **Fault-isolated daily sends.** Each learner is processed independently. One failure is logged and retried
+  the next day, and it never blocks anyone else's lesson.
+- **Built for operators.** One SQLite file and configuration through environment variables. Works with a Claude
+  subscription or an Anthropic API key. Deployment is documented for cron, launchd and systemd.
+- **Documented and tested.** Typed, readable code with a pytest suite. An Astro Starlight docs site is deployed
+  to GitHub Pages by GitHub Actions.
+
+## How it works
+
+```mermaid
+flowchart LR
+    U[Learner / operator] -->|CLI or HTTP API| L[Lexi4]
+    L -->|"claude -p --json-schema"| S[Syllabus<br/>months → weeks → days]
+    L -->|"claude -p"| C[Daily lesson HTML]
+    S --> DB[(SQLite)]
+    C --> DB
+    DB -->|daily scheduler| M[Gmail SMTP]
+    M --> I[Learner's inbox]
+```
+
+1. **Onboard:** Claude Code writes a day-by-day syllabus sized to the learner's daily hours. Day 1 is sent
+   immediately, and the next 10 lessons are written ahead of time.
+2. **Every day:** `issue-newsletters` sends each active learner their next lesson and records their progress.
+3. **Finish:** when every day has been sent, the course ends. Operators can stop a course at any time.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Backend | Python 3.11+, FastAPI, Pydantic, Uvicorn |
+| AI | Claude via the Claude Code CLI (headless, schema-constrained output) |
+| Storage | SQLite |
+| Delivery | SMTP (Gmail app passwords) |
+| Docs and CI | Astro Starlight, GitHub Actions, GitHub Pages |
+| Testing | pytest, FastAPI TestClient |
+
+## Quick start
+
+Requirements: Python 3.11+, and [Claude Code](https://claude.com/claude-code) installed and either logged in or
+given an `ANTHROPIC_API_KEY`.
 
 ```bash
+git clone https://github.com/prajwalhaniya/lexi4.git
+cd lexi4
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-cp .env.example .env
+cp .env.example .env        # add LEXI_EMAIL and LEXI_EMAIL_APP_PASSWORD
 ```
 
-Fill `.env` with the Gmail address to send from and a
-[Google app password](https://myaccount.google.com/apppasswords):
-
-```
-LEXI_EMAIL=you@gmail.com
-LEXI_EMAIL_APP_PASSWORD=abcd efgh ijkl mnop
-```
-
-Optional: `LEXI_DB_PATH` (default `data/lexi.db`), `LEXI_SMTP_HOST` / `LEXI_SMTP_PORT` (default Gmail SSL),
-`LEXI_CLAUDE_PATH` (full path to `claude`; needed under cron, which has a minimal PATH; find it with `which claude`).
-
-## Writing syllabi with Claude Code
-
-**Interactively** (review the plan before anything is sent): open Claude Code in this repo and ask
-"create a Lexi4 syllabus for Fundamentals of investing in gold for you@example.com, 30 days, 1 hour a day".
-The project skill `.claude/skills/lexi-syllabus` writes the syllabus to `syllabi/`, validates it, shows you an
-outline, and imports it once you confirm.
-
-**Manually**, with a syllabus JSON you wrote yourself:
+Start your first course:
 
 ```bash
-.venv/bin/python -m lexi4 syllabus-schema            # the format the file must follow
-.venv/bin/python -m lexi4 import-syllabus --email you@example.com --skill "Gold investing" --hours 1 --file syllabi/gold.json
+.venv/bin/python -m lexi4 onboard --email you@example.com --skill "Fundamentals of investing in gold" --days 30 --hours 1
 ```
 
-**Automatically**, where Lexi4 runs `claude -p` itself:
+Then schedule the daily send:
 
-```bash
-.venv/bin/python -m lexi4 onboard --email you@example.com --skill "Gold investing" --days 30 --hours 1
-```
-
-Each of these sends day 1 right away and writes the next 10 days of lessons ahead of time.
-
-## Daily sending
-
-```bash
-.venv/bin/python -m lexi4 issue-newsletters
-```
-
-Sends the next lesson to every active subscription. A missing lesson is written on the spot. Schedule it with cron:
-
-```
+```cron
 0 9 * * * cd /path/to/lexi4 && .venv/bin/python -m lexi4 issue-newsletters >> data/lexi4.log 2>&1
 ```
 
-## Other commands
+See the [installation guide](https://prajwalhaniya.github.io/lexi4/getting-started/installation/) for Gmail
+setup, [API key usage](https://prajwalhaniya.github.io/lexi4/guides/api-key/), and
+[running unattended](https://prajwalhaniya.github.io/lexi4/guides/claude-code-cli/).
 
-```bash
-.venv/bin/python -m lexi4 list                         # subscriptions and progress (days sent / total)
-.venv/bin/python -m lexi4 stop 12                      # stop sending subscription 12
-.venv/bin/python -m lexi4 generate-content [--skill-id 12]   # write the next 10 lessons ahead of time
-.venv/bin/python -m lexi4 serve [--host 0.0.0.0] [--port 3005]
-```
+## Usage
 
-## HTTP API
+### Three ways to create a syllabus
 
-`serve` listens on `127.0.0.1:3005` by default. There is no auth, so put it behind your own network or proxy
-before binding to `0.0.0.0`. Interactive docs are at `/docs`.
-
-| Method | Path | Body |
+| Way | Review first? | How |
 | --- | --- | --- |
-| GET | `/health` | |
-| POST | `/api/lexi4/subscribe` | `{"userEmail": "name_email:you@example.com", "role": "<skill>", "days": 30, "hours": 2}`; onboarding runs in the background |
-| POST | `/onboard-user` | `{"user_email": "you@example.com", "skill": "<skill>", "days": 20, "hours": 1}` |
-| POST | `/issue-newsletters` | |
-| POST | `/generate-next-10-days` | optional `{"skill_id": 12}` |
-| GET | `/skills` | |
-| POST | `/skills/{skill_id}/stop` | |
+| Interactive | Yes | Open Claude Code in this repo and ask: *"Create a Lexi4 syllabus for SQL for you@example.com, 30 days"* |
+| Import JSON | Yes | `lexi4 import-syllabus --email … --skill … --file syllabi/sql.json` |
+| Automatic | No | `lexi4 onboard --email … --skill … --days 30` |
 
-## Tests
+### CLI
 
 ```bash
-.venv/bin/python -m pytest
+.venv/bin/python -m lexi4 onboard            # generate a syllabus, send day 1
+.venv/bin/python -m lexi4 import-syllabus    # onboard from a reviewed JSON file
+.venv/bin/python -m lexi4 issue-newsletters  # send today's lesson to everyone
+.venv/bin/python -m lexi4 generate-content   # write upcoming lessons ahead of time
+.venv/bin/python -m lexi4 list               # courses and progress
+.venv/bin/python -m lexi4 stop <skill-id>    # stop a course
+.venv/bin/python -m lexi4 serve              # start the HTTP API on 127.0.0.1:3005
 ```
 
-## Docs site
+### HTTP API
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Health check |
+| `POST` | `/api/lexi4/subscribe` | Subscribe and onboard in the background |
+| `POST` | `/onboard-user` | Onboard and wait for the result |
+| `POST` | `/issue-newsletters` | Send today's lessons |
+| `POST` | `/generate-next-10-days` | Write upcoming lessons ahead of time |
+| `GET` | `/skills` | List courses and progress |
+| `POST` | `/skills/{skill_id}/stop` | Stop a course |
+
+Interactive OpenAPI docs are served at `/docs`. The API has no authentication by design (it's for self-hosting), so keep it
+on `127.0.0.1` or behind an authenticating reverse proxy. Request and response details are in the
+[HTTP API reference](https://prajwalhaniya.github.io/lexi4/reference/http-api/).
+
+## Project structure
+
+```
+lexi4/
+├── lexi4/
+│   ├── cli.py                  # command-line entry point
+│   ├── api.py                  # FastAPI app
+│   ├── onboarding.py           # subscription → syllabus → first send
+│   ├── syllabus.py             # syllabus schema, generation, file import
+│   ├── newsletter_writer.py    # lesson generation
+│   ├── newsletter_delivery.py  # daily sending
+│   ├── claude_code.py          # headless Claude Code wrapper
+│   ├── mailer.py               # SMTP + HTML template
+│   ├── database.py             # SQLite access
+│   ├── models.py               # domain dataclasses
+│   └── config.py               # environment configuration
+├── tests/                      # pytest suite (runs offline)
+├── docs/                       # Astro Starlight documentation site
+├── .claude/skills/lexi-syllabus/  # Claude Code skill for interactive syllabi
+└── .github/workflows/docs.yml  # docs deployment to GitHub Pages
+```
+
+## Development
 
 ```bash
-cd docs
-npm install
-npm run dev        # http://localhost:4321
+.venv/bin/python -m pytest              # tests, no network or email needed
+
+cd docs && npm install && npm run dev   # docs site at http://localhost:4321
 ```
 
-`.github/workflows/docs.yml` deploys `docs/` to GitHub Pages on every push to `main` that touches it.
-Enable it once under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Pushes to `main` that touch `docs/` deploy the documentation automatically through GitHub Actions.

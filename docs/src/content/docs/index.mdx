@@ -1,0 +1,33 @@
+---
+title: Lexi4
+description: Self-hosted daily learning newsletters written by Claude Code.
+template: splash
+hero:
+  tagline: Pick a skill. Claude Code writes the syllabus and one lesson a day. Lexi4 emails each lesson to you from your own Gmail account.
+  actions:
+    - text: Get started
+      link: getting-started/introduction/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/prajwalhaniya/lexi4
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid stagger>
+    <Card title="Written by Claude Code" icon="pencil">
+        Lexi4 runs the `claude` CLI headlessly to write both the syllabus and each daily lesson.
+        You can use your Claude subscription login or an Anthropic API key.
+    </Card>
+    <Card title="Sent from your Gmail" icon="email">
+        The only secrets are your Gmail address and an app password. Nothing goes through a third-party mail service.
+    </Card>
+    <Card title="One SQLite file" icon="document">
+        Subscriptions, syllabi, lessons and progress are all stored in `data/lexi.db`.
+    </Card>
+    <Card title="CLI and HTTP API" icon="seti:python">
+        Run everything from the command line or cron, or start the FastAPI server and use it over HTTP.
+    </Card>
+</CardGrid>

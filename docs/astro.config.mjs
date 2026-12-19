@@ -38,6 +38,7 @@ export default defineConfig({
                 {
                     label: 'Reference',
                     items: [
+                        'reference/commands',
                         'reference/cli',
                         'reference/http-api',
                         'reference/configuration',

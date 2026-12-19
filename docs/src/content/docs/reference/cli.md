@@ -67,6 +67,17 @@ lexi4 issue-newsletters
 
 Prints `Issued N newsletters.`
 
+## `send-next`
+
+Sends the next lesson of one subscription right now, writing it first if needed. Other subscriptions are
+untouched. Find the skill ID with `lexi4 list`.
+
+```bash
+lexi4 send-next 12
+```
+
+Each run sends one more day, so running it twice sends two lessons. It also works on a stopped subscription.
+
 ## `list`
 
 ```bash

@@ -1,61 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{title}}</title>
-    <style>
-      body {
-        font-family: "Inter", Arial, sans-serif;
-        background-color: #f9fafb;
-        margin: 0;
-        padding: 0;
-        color: #1f2937;
-      }
-      .container {
-        max-width: 650px;
-        margin: 40px auto;
-        background: #ffffff;
-        padding: 24px 32px;
-        border-radius: 12px;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      }
-      h1 {
-        font-size: 24px;
-        color: #111827;
-        margin-bottom: 12px;
-      }
-      h2 {
-        color: #111827;
-      }
-      p {
-        line-height: 1.7;
-        font-size: 15px;
-      }
-      a {
-        color: #2563eb;
-        text-decoration: none;
-      }
-      .footer {
-        margin-top: 40px;
-        text-align: center;
-        font-size: 13px;
-        color: #6b7280;
-      }
-      .footer a {
-        color: #6b7280;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <h1>{{title}}</h1>
-      <div class="content">
-        {{content}}
-      </div>
-      <div class="footer">
-        <p>Sent by Lexi4</p>
-      </div>
-    </div>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>{{title}}</title>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; padding: 0; background: #ffffff; color: #242424; -webkit-text-size-adjust: 100%; }
+.page { width: 100%; background: #ffffff; }
+.column { max-width: 660px; margin: 0 auto; padding: 48px 20px 40px; }
+
+.eyebrow { margin: 0 0 10px; font-family: "Gill Sans", "Gill Sans MT", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 1.6; letter-spacing: 0.08em; text-transform: uppercase; color: #606060; }
+.title { margin: 0 0 32px; font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; font-size: 40px; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; color: #141414; }
+
+.prose { font-family: "Spectral", Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.7; color: #242424; }
+.prose p, .prose ul, .prose ol, .prose pre, .prose blockquote, .prose table { margin: 0 0 22px; }
+.prose h1, .prose h2, .prose h3, .prose h4 { margin: 40px 0 14px; font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif; line-height: 1.25; color: #141414; }
+.prose h1, .prose h2 { font-size: 26px; font-weight: 700; }
+.prose h3 { font-size: 21px; font-weight: 700; }
+.prose h4 { font-size: 19px; font-weight: 700; }
+.prose a { color: #141414; text-decoration: underline; text-decoration-color: #aaa9a1; }
+.prose strong { color: #141414; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li { margin: 0 0 8px; }
+.prose blockquote { margin-left: 0; padding: 2px 0 2px 22px; border-left: 1px solid #141414; font-style: italic; }
+.prose img { display: block; max-width: 100%; height: auto; margin: 32px auto; }
+.prose hr { margin: 48px 0; border: 0; border-top: 1px solid #d5d5d5; }
+.prose code { padding: 1px 5px; border-radius: 3px; background: #f4f4f2; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85em; }
+.prose pre { padding: 16px 18px; border: 1px solid #d5d5d5; border-radius: 6px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.prose pre code { padding: 0; background: none; font-size: inherit; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.prose th, .prose td { padding: 8px 10px; border-bottom: 1px solid #d5d5d5; text-align: left; vertical-align: top; }
+.prose th { color: #141414; }
+
+.footer { margin: 56px 0 0; padding-top: 24px; border-top: 1px solid #d5d5d5; font-family: "Gill Sans", "Gill Sans MT", -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 1.6; letter-spacing: 0.08em; text-transform: uppercase; color: #606060; }
+
+@media (max-width: 600px) {
+    .column { padding: 32px 16px 32px !important; }
+    .title { font-size: 32px !important; }
+    .prose { font-size: 18px !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<div class="column">
+<p class="eyebrow">{{eyebrow}}</p>
+<h1 class="title">{{title}}</h1>
+<div class="prose">
+{{content}}
+</div>
+<p class="footer">Sent by Lexi4 · {{skill}}</p>
+</div>
+</div>
+</body>
 </html>

@@ -6,7 +6,7 @@ import uvicorn
 
 from lexi4 import database
 from lexi4.models import Learner, email_local_part
-from lexi4.newsletter_delivery import issue_todays_newsletters
+from lexi4.newsletter_delivery import issue_todays_newsletters, send_next_newsletter
 from lexi4.newsletter_writer import prepare_upcoming_newsletters, prepare_upcoming_newsletters_for_everyone
 from lexi4.onboarding import onboard, onboard_from_syllabus_file
 from lexi4.syllabus import syllabus_json_schema
@@ -49,6 +49,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     issue_parser = commands.add_parser("issue-newsletters", help="Send today's newsletter to every active subscription.")
     issue_parser.set_defaults(run=run_issue_newsletters)
+
+    send_next_parser = commands.add_parser("send-next", help="Send the next newsletter of one subscription right now.")
+    send_next_parser.add_argument("skill_id", type=int)
+    send_next_parser.set_defaults(run=run_send_next)
 
     list_parser = commands.add_parser("list", help="List subscriptions and their progress.")
     list_parser.set_defaults(run=print_subscriptions)
@@ -104,6 +108,13 @@ def run_generate_content(arguments: argparse.Namespace) -> None:
 
 def run_issue_newsletters(_: argparse.Namespace) -> None:
     print(f"Issued {issue_todays_newsletters()} newsletters.")
+
+
+def run_send_next(arguments: argparse.Namespace) -> None:
+    if send_next_newsletter(arguments.skill_id):
+        print(f"Sent the next newsletter for skill {arguments.skill_id}.")
+    else:
+        print(f"Skill {arguments.skill_id} has no newsletters left to send.")
 
 
 def print_subscriptions(_: argparse.Namespace) -> None:

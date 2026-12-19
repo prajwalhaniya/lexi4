@@ -50,6 +50,12 @@ Columns: skill ID, status, days sent / total days, email, skill.
 This sends the next lesson to **every** active subscription. Run it once a day; see
 [Daily sending](../../guides/daily-sending/) for cron, launchd and systemd setups.
 
+To send the next lesson to just one course right now, use its skill ID:
+
+```bash
+.venv/bin/python -m lexi4 send-next 1
+```
+
 ## 4. Stop a course
 
 ```bash
@@ -60,4 +66,5 @@ This sends the next lesson to **every** active subscription. Run it once a day; 
 
 - [Writing syllabi](../../guides/writing-syllabi/): three ways to create a syllabus, including reviewing it in Claude Code first.
 - [Self-hosting](../../guides/self-hosting/): run the HTTP API so other people can subscribe.
+- [All commands](../../reference/commands/): every command on one page.
 - [CLI reference](../../reference/cli/).

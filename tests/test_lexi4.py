@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from lexi4 import api, database, newsletter_delivery, newsletter_writer, onboarding
+from lexi4 import api, cli, database, newsletter_delivery, newsletter_writer, onboarding
 from lexi4.config import MissingConfiguration
-from lexi4.mailer import render_newsletter
-from lexi4.models import Learner, PlannedDay
+from lexi4.mailer import reading_minutes, render_newsletter
+from lexi4.models import DailyTask, Learner, PlannedDay
 from lexi4.newsletter_writer import _strip_code_fence
 from lexi4.syllabus import load_syllabus_file
 
@@ -68,9 +68,10 @@ def test_syllabus_file_flattens_into_planned_days(syllabus_file: Path) -> None:
 def test_importing_a_syllabus_sends_day_one_and_prepares_the_rest(syllabus_file: Path, sent_emails: list[dict]) -> None:
     subscription_id = onboarding.onboard_from_syllabus_file(LEARNER, syllabus_file)
 
-    assert sent_emails == [
-        {"recipient": "tester@example.com", "title": "Day 1 - Gold investing: What is gold", "body_html": "<p>written by claude</p>"}
-    ]
+    [first_email] = sent_emails
+    assert first_email["recipient"] == "tester@example.com"
+    assert first_email["task"].email_subject == "Day 1 - Gold investing: What is gold"
+    assert first_email["body_html"] == "<p>written by claude</p>"
     next_task = database.find_next_pending_task(subscription_id)
     assert next_task.day == 2
     assert next_task.newsletter_html == "<p>written by claude</p>"
@@ -109,16 +110,39 @@ def test_finished_course_sends_nothing_more(syllabus_file: Path, sent_emails: li
     assert database.list_subscriptions()[0].days_sent == 2
 
 
+def test_send_next_sends_one_course_only(
+    syllabus_file: Path, sent_emails: list[dict], capsys: pytest.CaptureFixture[str]
+) -> None:
+    gold_id = onboarding.onboard_from_syllabus_file(LEARNER, syllabus_file)
+    onboarding.onboard_from_syllabus_file(Learner("other", "other@example.com", "Gold investing", 1), syllabus_file)
+    sent_emails.clear()
+
+    cli.main(["send-next", str(gold_id)])
+    cli.main(["send-next", str(gold_id)])
+
+    assert [email["recipient"] for email in sent_emails] == ["tester@example.com"]
+    assert "no newsletters left" in capsys.readouterr().out
+
+
 def test_claude_code_fences_are_removed() -> None:
     assert _strip_code_fence("```html\n<h2>Hi</h2>\n```") == "<h2>Hi</h2>"
     assert _strip_code_fence("<h2>Hi</h2>") == "<h2>Hi</h2>"
 
 
-def test_newsletter_title_is_escaped_but_body_is_kept_as_html() -> None:
-    page = render_newsletter(title="Day 1 - C & <C++>", body_html="<p>body</p>")
+def test_newsletter_title_is_escaped_and_body_is_styled_inline() -> None:
+    task = DailyTask(
+        id=1, subscription_id=1, skill="C++", day=3, topic="Pointers & <refs>", task="", hours=1, newsletter_html=None
+    )
 
-    assert "Day 1 - C &amp; &lt;C++&gt;" in page
-    assert "<p>body</p>" in page
+    page = render_newsletter(task=task, body_html="<p>body</p>")
+
+    assert "Pointers &amp; &lt;refs&gt;" in page
+    assert "Day 3 · 1 min read" in page
+    assert '<p style="' in page and ">body</p>" in page
+
+
+def test_reading_time_counts_words_not_markup() -> None:
+    assert reading_minutes("<p>" + "word " * 440 + "</p>") == 2
 
 
 def test_subscribe_accepts_legacy_named_email_format() -> None:

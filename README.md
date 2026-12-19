@@ -96,10 +96,13 @@ setup, [API key usage](https://prajwalhaniya.github.io/lexi4/guides/api-key/), a
 
 ### CLI
 
+Every command, its HTTP equivalent, and common database fixes are on one page: [All commands](https://prajwalhaniya.github.io/lexi4/reference/commands/).
+
 ```bash
 .venv/bin/python -m lexi4 onboard            # generate a syllabus, send day 1
 .venv/bin/python -m lexi4 import-syllabus    # onboard from a reviewed JSON file
 .venv/bin/python -m lexi4 issue-newsletters  # send today's lesson to everyone
+.venv/bin/python -m lexi4 send-next <skill-id>  # send one course's next lesson now
 .venv/bin/python -m lexi4 generate-content   # write upcoming lessons ahead of time
 .venv/bin/python -m lexi4 list               # courses and progress
 .venv/bin/python -m lexi4 stop <skill-id>    # stop a course

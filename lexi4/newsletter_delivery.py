@@ -26,7 +26,7 @@ def send_next_newsletter(subscription_id: int) -> bool:
 
     newsletter_html = task.newsletter_html or write_newsletter(task)
     recipient = database.get_subscription_email(subscription_id)
-    send_newsletter_email(recipient=recipient, title=task.email_subject, body_html=newsletter_html)
+    send_newsletter_email(recipient=recipient, task=task, body_html=newsletter_html)
     database.mark_task_completed(task.id)
     logger.info("Sent '%s' to %s", task.email_subject, recipient)
     return True
